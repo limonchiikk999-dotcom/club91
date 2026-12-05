@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07090d">
+<title>CLUB 91 | AI Trading Terminal</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#07090d;--panel:#0e131b;--panel2:#121a25;--line:#202b39;--text:#edf2f8;--muted:#8290a2;--orange:#ff713d;--red:#ff4d57;--green:#29d391;--blue:#48a9ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+.top{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;background:#090c11;position:sticky;top:0;z-index:5}
+.brand{font-weight:900;letter-spacing:2px;font-size:19px}.brand b{color:var(--orange)}.topright{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:12px}.live{color:var(--green)}.avatar{width:32px;height:32px;border-radius:50%;background:#1b2633;display:grid;place-items:center;color:var(--orange);font-weight:800}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr) 285px;gap:12px;padding:14px;max-width:1800px;margin:auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}.pad{padding:14px}.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:800;margin:0 0 12px}
+.market-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:14px}.market-tabs button,.pair,.tf button,.action-btn,.small-btn{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:9px 8px;font-size:12px}.market-tabs button.active,.tf button.active{border-color:var(--orange);color:var(--orange);background:#241710}
+.pair-list{display:grid;gap:5px}.pair{display:flex;justify-content:space-between;align-items:center;text-align:left}.pair.active{border-color:#a34c2d;background:#211711}.pair small{display:block;color:var(--muted);margin-top:3px}.positive{color:var(--green)}.negative{color:var(--red)}
+.center{min-width:0;display:grid;gap:12px;align-content:start}.asset-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.asset-name{font-size:20px;font-weight:800}.price{font-size:20px;font-weight:800}.sub{color:var(--muted);font-size:11px;margin-top:4px}.tf{display:flex;gap:5px;flex-wrap:wrap}.tf button{padding:7px 10px}.chart-wrap{height:430px;position:relative}.chart{width:100%;height:100%}.chart-note{position:absolute;left:12px;top:10px;z-index:2;color:var(--muted);font-size:11px;pointer-events:none}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.stat{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:11px}.stat label{display:block;color:var(--muted);font-size:10px;margin-bottom:7px}.stat strong{font-size:14px}
+.signal{border:1px solid #244c3e;background:linear-gradient(135deg,#10251f,#101720);border-radius:10px;padding:14px;text-align:center}.signal .word{font-size:25px;font-weight:900;color:var(--green);letter-spacing:1px}.signal .hint{font-size:11px;color:var(--muted);margin-top:5px}.meter{height:7px;background:#202b39;border-radius:9px;overflow:hidden;margin:10px 0 5px}.meter span{display:block;height:100%;width:61%;background:linear-gradient(90deg,var(--orange),var(--green));border-radius:9px}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric{background:var(--panel2);border:1px solid var(--line);padding:11px;border-radius:8px}.metric label{font-size:10px;color:var(--muted);display:block;margin-bottom:7px}.metric strong{font-size:15px}
+.ai-copy{font-size:12px;line-height:1.6;color:#b5c0ce}.disclaimer{font-size:10px;line-height:1.5;color:#8290a2;border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.bottomnav{display:none}.wide{grid-column:1/-1}.watch-row{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #1b2531;font-size:12px}.status{color:var(--green)}
+@media(max-width:1050px){.layout{grid-template-columns:190px minmax(0,1fr)}.rightcol{grid-column:2}.leftcol{grid-row:1/3}.rightcol .right-inner{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rightcol .right-inner>.section-title{grid-column:1/-1}}
+@media(max-width:700px){.top{height:56px;padding:0 14px}.topright .market-status{display:none}.layout{display:flex;flex-direction:column;padding:9px;gap:9px;padding-bottom:78px}.leftcol{order:2}.center{order:1}.rightcol{order:3}.leftcol .pair-list{grid-template-columns:1fr 1fr}.leftcol .market-tabs{grid-template-columns:repeat(4,1fr)}.market-tabs button{font-size:10px;padding:8px 3px}.chart-wrap{height:340px}.asset-name{font-size:17px}.price{font-size:17px}.stats{grid-template-columns:repeat(2,1fr)}.rightcol .right-inner{display:block}.bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;height:62px;background:#090c11;border-top:1px solid var(--line);z-index:8;justify-content:space-around;align-items:center}.bottomnav a{font-size:10px;color:var(--muted);text-decoration:none;text-align:center}.bottomnav b{display:block;font-size:17px;margin-bottom:3px;color:var(--orange)}}
+@media(min-width:701px) and (max-width:1050px){.chart-wrap{height:390px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">CLUB <b>91</b></div>
+  <div class="topright"><span class="market-status"><span class="live">● LIVE MARKET</span> &nbsp;|&nbsp; Crypto</span><span id="clock">--:--:--</span><div class="avatar">91</div></div>
+</header>
+
+<main class="layout">
+  <aside class="panel leftcol pad">
+    <h3 class="section-title">Choose your market</h3>
+    <div class="market-tabs">
+      <button class="active">Crypto</button><button>Forex</button><button>Stocks</button><button>Commodities</button>
+    </div>
+    <h3 class="section-title">Market watch</h3>
+    <div class="pair-list" id="pairList">
+      <button class="pair active" data-symbol="BTCUSDT"><span>BTC/USDT<small>Bitcoin</small></span><b>--</b></button>
+      <button class="pair" data-symbol="ETHUSDT"><span>ETH/USDT<small>Ethereum</small></span><b>--</b></button>
+      <button class="pair" data-symbol="BNBUSDT"><span>BNB/USDT<small>BNB</small></span><b>--</b></button>
+      <button class="pair" data-symbol="SOLUSDT"><span>SOL/USDT<small>Solana</small></span><b>--</b></button>
+      <button class="pair" data-symbol="XRPUSDT"><span>XRP/USDT<small>XRP</small></span><b>--</b></button>
+      <button class="pair" data-symbol="ADAUSDT"><span>ADA/USDT<small>Cardano</small></span><b>--</b></button>
+    </div>
+    <div style="margin-top:20px"><h3 class="section-title">Market overview</h3>
+      <div class="watch-row"><span>Market status</span><b class="status">Open 24/7</b></div>
+      <div class="watch-row"><span>Data source</span><b>Binance public API</b></div>
+      <div class="watch-row"><span>Connection</span><b id="connection">Connecting</b></div>
+    </div>
+  </aside>
+
+  <section class="center">
+    <div class="panel pad">
+      <div class="asset-head">
+        <div><div class="asset-name" id="assetName">BTC/USDT</div><div class="sub">Spot market · <span id="assetFull">Bitcoin</span></div></div>
+        <div style="text-align:right"><div class="price" id="lastPrice">Loading…</div><div class="sub" id="priceChange">Fetching market data</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="pad" style="padding-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
+        <h3 class="section-title" style="margin:0">Price chart</h3>
+        <div class="tf" id="timeframes">
+          <button data-tf="1m">1m</button><button data-tf="5m">5m</button><button data-tf="15m" class="active">15m</button><button data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><div class="chart-note">Candlestick · Volume</div><div id="chart" class="chart"></div></div>
+    </div>
+    <div class="stats">
+      <div class="stat"><label>24H HIGH</label><strong id="high">--</strong></div>
+      <div class="stat"><label>24H LOW</label><strong id="low">--</strong></div>
+      <div class="stat"><label>24H VOLUME</label><strong id="volume">--</strong></div>
+      <div class="stat"><label>24H CHANGE</label><strong id="change">--</strong></div>
+    </div>
+    <div class="panel pad">
+      <h3 class="section-title">AI chart analysis</h3>
+      <div class="ai-copy" id="analysisText">Market data is loading. Technical analysis will appear here when candles are available.</div>
+    </div>
+  </section>
+
+  <aside class="panel rightcol pad">
+    <div class="right-inner">
+      <h3 class="section-title">AI trade signal <span style="float:right;color:var(--muted)">● DEMO</span></h3>
+      <div class="signal">
+        <div class="sub">CURRENT SIGNAL</div><div class="word" id="signalWord">NEUTRAL</div>
+        <div class="hint">Illustrative indicator only, not a live AI prediction</div>
+        <div class="meter"><span id="confidenceBar"></span></div>
+        <div class="sub">Indicator strength: <b id="confidence">--</b></div>
+      </div>
+      <div style="height:14px"></div>
+      <h3 class="section-title">Technical indicators</h3>
+      <div class="metric-grid">
+        <div class="metric"><label>RSI (14)</label><strong id="rsi">--</strong></div>
+        <div class="metric"><label>EMA (20)</label><strong id="ema">--</strong></div>
+        <div class="metric"><label>MACD</label><strong id="macd">--</strong></div>
+        <div class="metric"><label>Trend</label><strong id="trend">--</strong></div>
+      </div>
+      <div style="height:14px"></div>
+      <h3 class="section-title">AI explanation</h3>
+      <div class="ai-copy" id="explanation">Waiting for market data…</div>
+      <div class="disclaimer">For research and educational use only. This prototype does not execute trades and does not provide personalized financial advice. Signals are illustrative and must not be treated as trading recommendations.</div>
+    </div>
+  </aside>
+</main>
+<nav class="bottomnav"><a href="#"><b>⌂</b>Home</a><a href="#chart"><b>⌁</b>Chart</a><a href="#signalWord"><b>◈</b>AI Signal</a><a href="#pairList"><b>◉</b>Markets</a></nav>
+
+<script>
+const names={BTCUSDT:"Bitcoin",ETHUSDT:"Ethereum",BNBUSDT:"BNB",SOLUSDT:"Solana",XRPUSDT:"XRP",ADAUSDT:"Cardano"};
+let symbol="BTCUSDT", interval="15m", chart, candleSeries, volumeSeries, refreshTimer;
+const $=id=>document.getElementById(id);
+const fmt=n=>n==null?"--":Number(n).toLocaleString("en-US",{maximumFractionDigits:n<1?5:2});
+function setConnection(s){$("connection").textContent=s;$("connection").style.color=s==="Connected"?"#29d391":"#ff9b55"}
+function initChart(){
+ const el=$("chart");
+ chart=LightweightCharts.createChart(el,{width:el.clientWidth,height:el.clientHeight,layout:{background:{color:"#0e131b"},textColor:"#8290a2"},grid:{vertLines:{color:"#17212d"},horzLines:{color:"#17212d"}},rightPriceScale:{borderColor:"#263342"},timeScale:{borderColor:"#263342",timeVisible:true,secondsVisible:false},crosshair:{mode:LightweightCharts.CrosshairMode.Normal}});
+ candleSeries=chart.addCandlestickSeries({upColor:"#29d391",downColor:"#ff4d57",borderUpColor:"#29d391",borderDownColor:"#ff4d57",wickUpColor:"#29d391",wickDownColor:"#ff4d57"});
+ volumeSeries=chart.addHistogramSeries({priceFormat:{type:"volume"},priceScaleId:""});
+ volumeSeries.priceScale().applyOptions({scaleMargins:{top:.82,bottom:0}});
+ new ResizeObserver(()=>chart.applyOptions({width:el.clientWidth,height:el.clientHeight})).observe(el);
+}
+async function loadCandles(){
+ setConnection("Loading");
+ try{
+  const url=`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=180`;
+  const r=await fetch(url);if(!r.ok)throw new Error("Market API unavailable");
+  const rows=await r.json();
+  const candles=rows.map(k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));
+  const vols=rows.map(k=>({time:k[0]/1000,value:+k[5],color:+k[4]>=+k[1]?"rgba(41,211,145,.35)":"rgba(255,77,87,.35)"}));
+  candleSeries.setData(candles);volumeSeries.setData(vols);chart.timeScale().fitContent();
+  const last=rows[rows.length-1],prev=rows[rows.length-2];
+  $("lastPrice").textContent="$"+fmt(+last[4]);
+  const pct=((+last[4]/+rows[0][1])-1)*100;
+  $("priceChange").textContent=(pct>=0?"+":"")+pct.toFixed(2)+"% over loaded chart";
+  $("assetName").textContent=symbol.replace("USDT","/USDT");$("assetFull").textContent=names[symbol];
+  updateIndicators(candles);
+  setConnection("Connected");
+ }catch(e){setConnection("Unavailable");$("analysisText").textContent="Не удалось загрузить котировки. Проверь подключение к интернету или доступность Binance API. "+e.message;}
+}
+function ema(values,period){let k=2/(period+1),v=values[0];for(let i=1;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
+function rsi(values,period=14){let gains=0,losses=0;for(let i=values.length-period;i<values.length;i++){let d=values[i]-values[i-1];if(d>0)gains+=d;else losses-=d;}let rs=(gains/period)/((losses/period)||.000001);return 100-100/(1+rs)}
+function updateIndicators(c){
+ const closes=c.map(x=>x.close),last=closes.at(-1),e=ema(closes,20),rv=rsi(closes);
+ const fast=ema(closes,12),slow=ema(closes,26),m=fast-slow;
+ const trend=last>e?"BULLISH":"BEARISH";
+ $("rsi").textContent=rv.toFixed(1);$("ema").textContent="$"+fmt(e);$("macd").textContent=m.toFixed(2);$("trend").textContent=trend;
+ $("trend").style.color=trend==="BULLISH"?"#29d391":"#ff4d57";
+ $("analysisText").textContent=`${symbol.replace("USDT","/USDT")} торгуется ${last>e?"выше":"ниже"} EMA 20. RSI(14) составляет ${rv.toFixed(1)}. MACD spread: ${m.toFixed(2)}. Это базовые технические показатели выбранного таймфрейма, а не прогноз будущей цены.`;
+ // Deliberately neutral: no fabricated AI signal.
+ $("signalWord").textContent="NEUTRAL";$("signalWord").style.color="#ffb15c";
+ $("confidence").textContent="Not evaluated";$("confidenceBar").style.width="0%";
+ $("explanation").textContent="AI-модель ещё не подключена. Сейчас отображаются реальные свечи и рассчитанные в браузере индикаторы EMA, RSI и MACD. Следующий этап: подключить модель, которая будет анализировать исторические данные и формировать объяснимые сценарии с риском.";
+}
+async function loadTicker(){
+ try{const r=await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`);if(!r.ok)return;const d=await r.json();
+ $("high").textContent="$"+fmt(+d.highPrice);$("low").textContent="$"+fmt(+d.lowPrice);$("volume").textContent=fmt(+d.volume)+" "+symbol.replace("USDT","");
+ $("change").textContent=(+d.priceChangePercent>=0?"+":"")+Number(d.priceChangePercent).toFixed(2)+"%";
+ $("change").style.color=+d.priceChangePercent>=0?"#29d391":"#ff4d57";
+ document.querySelectorAll(".pair").forEach(b=>{if(b.dataset.symbol===symbol)b.querySelector("b").textContent="$"+fmt(+d.lastPrice)});
+ }catch(e){}
+}
+async function refresh(){await loadCandles();await loadTicker()}
+document.querySelectorAll(".pair").forEach(b=>b.addEventListener("click",()=>{symbol=b.dataset.symbol;document.querySelectorAll(".pair").forEach(x=>x.classList.toggle("active",x===b));refresh()}));
+document.querySelectorAll("[data-tf]").forEach(b=>b.addEventListener("click",()=>{interval=b.dataset.tf;document.querySelectorAll("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));refresh()}));
+$("clock").textContent=new Date().toLocaleTimeString();
+setInterval(()=>$("clock").textContent=new Date().toLocaleTimeString(),1000);
+initChart();refresh();refreshTimer=setInterval(()=>{loadTicker();},15000);
+</script>
+</body></html>
