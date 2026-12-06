@@ -1,949 +1,146 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#07090d">
-    <title>CLUB 91 | AI Trading Terminal</title>
-    <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
-    <style>
-        :root {
-            --bg: #07090d;
-            --panel: #0e131b;
-            --panel2: #121a25;
-            --line: #202b39;
-            --text: #edf2f8;
-            --muted: #8290a2;
-            --orange: #ff713d;
-            --red: #ff4d57;
-            --green: #29d391;
-            --blue: #48a9ff;
-        }
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            margin: 0;
-            background: var(--bg);
-            color: var(--text);
-            font: 14px Inter, system-ui, -apple-system, Segoe UI, sans-serif;
-        }
-        button, select {
-            font: inherit;
-            color: inherit;
-        }
-        button {
-            cursor: pointer;
-        }
-        .top {
-            height: 64px;
-            border-bottom: 1px solid var(--line);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 22px;
-            background: #090c11;
-            position: sticky;
-            top: 0;
-            z-index: 5;
-        }
-        .brand {
-            font-weight: 900;
-            letter-spacing: 2px;
-            font-size: 19px;
-        }
-        .brand b {
-            color: var(--orange);
-        }
-        .topright {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            color: var(--muted);
-            font-size: 12px;
-        }
-        .live {
-            color: var(--green);
-        }
-        .avatar {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: #1b2633;
-            display: grid;
-            place-items: center;
-            color: var(--orange);
-            font-weight: 800;
-        }
-        .layout {
-            display: grid;
-            grid-template-columns: 220px minmax(0, 1fr) 285px;
-            gap: 12px;
-            padding: 14px;
-            max-width: 1800px;
-            margin: auto;
-        }
-        .panel {
-            background: var(--panel);
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            overflow: hidden;
-        }
-        .pad {
-            padding: 14px;
-        }
-        .section-title {
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1.2px;
-            color: var(--muted);
-            font-weight: 800;
-            margin: 0 0 12px;
-        }
-        .market-tabs {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 6px;
-            margin-bottom: 14px;
-        }
-        .market-tabs button, .pair, .tf button, .action-btn, .small-btn {
-            background: var(--panel2);
-            border: 1px solid var(--line);
-            border-radius: 7px;
-            padding: 9px 8px;
-            font-size: 12px;
-        }
-        .market-tabs button.active, .tf button.active {
-            border-color: var(--orange);
-            color: var(--orange);
-            background: #241710;
-        }
-        .pair-list {
-            display: grid;
-            gap: 5px;
-        }
-        .pair {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            text-align: left;
-        }
-        .pair.active {
-            border-color: #a34c2d;
-            background: #211711;
-        }
-        .pair small {
-            display: block;
-            color: var(--muted);
-            margin-top: 3px;
-        }
-        .positive {
-            color: var(--green);
-        }
-        .negative {
-            color: var(--red);
-        }
-        .center {
-            min-width: 0;
-            display: grid;
-            gap: 12px;
-            align-content: start;
-        }
-        .asset-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .asset-name {
-            font-size: 20px;
-            font-weight: 800;
-        }
-        .price {
-            font-size: 20px;
-            font-weight: 800;
-        }
-        .sub {
-            color: var(--muted);
-            font-size: 11px;
-            margin-top: 4px;
-        }
-        .tf {
-            display: flex;
-            gap: 5px;
-            flex-wrap: wrap;
-        }
-        .tf button {
-            padding: 7px 10px;
-        }
-        .chart-wrap {
-            height: 430px;
-            position: relative;
-        }
-        .chart {
-            width: 100%;
-            height: 100%;
-        }
-        .chart-note {
-            position: absolute;
-            left: 12px;
-            top: 10px;
-            z-index: 2;
-            color: var(--muted);
-            font-size: 11px;
-            pointer-events: none;
-        }
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-        }
-        .stat {
-            background: var(--panel2);
-            border: 1px solid var(--line);
-            border-radius: 9px;
-            padding: 11px;
-        }
-        .stat label {
-            display: block;
-            color: var(--muted);
-            font-size: 10px;
-            margin-bottom: 7px;
-        }
-        .stat strong {
-            font-size: 14px;
-        }
-        .signal {
-            border: 1px solid #244c3e;
-            background: linear-gradient(135deg, #10251f, #101720);
-            border-radius: 10px;
-            padding: 14px;
-            text-align: center;
-        }
-        .signal .word {
-            font-size: 25px;
-            font-weight: 900;
-            color: var(--green);
-            letter-spacing: 1px;
-        }
-        .signal .hint {
-            font-size: 11px;
-            color: var(--muted);
-            margin-top: 5px;
-        }
-        .meter {
-            height: 7px;
-            background: #202b39;
-            border-radius: 9px;
-            overflow: hidden;
-            margin: 10px 0 5px;
-        }
-        .meter span {
-            display: block;
-            height: 100%;
-            width: 61%;
-            background: linear-gradient(90deg, var(--orange), var(--green));
-            border-radius: 9px;
-        }
-        .metric-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-        .metric {
-            background: var(--panel2);
-            border: 1px solid var(--line);
-            padding: 11px;
-            border-radius: 8px;
-        }
-        .metric label {
-            font-size: 10px;
-            color: var(--muted);
-            display: block;
-            margin-bottom: 7px;
-        }
-        .metric strong {
-            font-size: 15px;
-        }
-        .ai-copy {
-            font-size: 12px;
-            line-height: 1.6;
-            color: #b5c0ce;
-        }
-        .disclaimer {
-            font-size: 10px;
-            line-height: 1.5;
-            color: #8290a2;
-            border-top: 1px solid var(--line);
-            padding-top: 10px;
-            margin-top: 10px;
-        }
-        .bottomnav {
-            display: none;
-        }
-        .wide {
-            grid-column: 1 / -1;
-        }
-        .watch-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 9px 0;
-            border-bottom: 1px solid #1b2531;
-            font-size: 12px;
-        }
-        .status {
-            color: var(--green);
-        }
-        @media (max-width: 1050px) {
-            .layout {
-                grid-template-columns: 190px minmax(0, 1fr);
-            }
-            .rightcol {
-                grid-column: 2;
-            }
-            .leftcol {
-                grid-row: 1 / 3;
-            }
-            .rightcol .right-inner {
-                display: grid;
-                grid-template-columns: 1fr 1fr;
-                gap: 10px;
-            }
-            .rightcol .right-inner > .section-title {
-                grid-column: 1 / -1;
-            }
-        }
-        @media (max-width: 700px) {
-            .top {
-                height: 56px;
-                padding: 0 14px;
-            }
-            .topright .market-status {
-                display: none;
-            }
-            .layout {
-                display: flex;
-                flex-direction: column;
-                padding: 9px;
-                gap: 9px;
-                padding-bottom: 78px;
-            }
-            .leftcol {
-                order: 2;
-            }
-            .center {
-                order: 1;
-            }
-            .rightcol {
-                order: 3;
-            }
-            .leftcol .pair-list {
-                grid-template-columns: 1fr 1fr;
-            }
-            .leftcol .market-tabs {
-                grid-template-columns: repeat(4, 1fr);
-            }
-            .market-tabs button {
-                font-size: 10px;
-                padding: 8px 3px;
-            }
-            .chart-wrap {
-                height: 340px;
-            }
-            .asset-name {
-                font-size: 17px;
-            }
-            .price {
-                font-size: 17px;
-            }
-            .stats {
-                grid-template-columns: repeat(2, 1fr);
-            }
-            .rightcol .right-inner {
-                display: block;
-            }
-            .bottomnav {
-                display: flex;
-                position: fixed;
-                bottom: 0;
-                left: 0;
-                right: 0;
-                height: 62px;
-                background: #090c11;
-                border-top: 1px solid var(--line);
-                z-index: 8;
-                justify-content: space-around;
-                align-items: center;
-            }
-            .bottomnav a {
-                font-size: 10px;
-                color: var(--muted);
-                text-decoration: none;
-                text-align: center;
-            }
-            .bottomnav b {
-                display: block;
-                font-size: 17px;
-                margin-bottom: 3px;
-                color: var(--orange);
-            }
-        }
-        @media (min-width: 701px) and (max-width: 1050px) {
-            .chart-wrap {
-                height: 390px;
-            }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090909">
+  <title>CLUB 91 — Торговый терминал</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
-    <header class="top">
-        <div class="brand">CLUB <b>91</b></div>
-        <div class="topright">
-            <span class="market-status"><span class="live">● LIVE MARKET</span> &nbsp;|&nbsp; Crypto</span>
-            <span id="clock">--:--:--</span>
-            <div class="avatar">91</div>
+
+  <header class="topbar">
+    <div class="logo">CLUB <span>91</span></div>
+    <div class="status">
+      <span class="status-dot"></span>
+      ДЕМО-РЕЖИМ
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">ИНТЕЛЛЕКТУАЛЬНАЯ ТОРГОВАЯ ПЛАТФОРМА</p>
+        <h1>Торгуй <span>умнее.</span></h1>
+        <p class="subtitle">Анализ рынка, торговые сигналы и управление рисками в одном терминале.</p>
+      </div>
+      <div class="balance-card">
+        <p>ДЕМО-БАЛАНС</p>
+        <h2 id="balance">$10,000.00</h2>
+        <span>Виртуальные средства</span>
+      </div>
+    </section>
+
+    <section class="market-section">
+      <div class="section-heading">
+        <h2>Рынки</h2>
+        <span class="live-label">● ОБЗОР РЫНКА</span>
+      </div>
+
+      <div class="market-tabs">
+        <button class="market-tab active" data-market="crypto">Криптовалюты</button>
+        <button class="market-tab" data-market="forex">Форекс</button>
+        <button class="market-tab" data-market="stocks">Акции</button>
+      </div>
+
+      <div class="workspace">
+        <aside class="asset-panel">
+          <h3>Инструменты</h3>
+          <div id="pairList">
+            <button class="asset active" data-symbol="BTCUSDT">BTC / USDT</button>
+            <button class="asset" data-symbol="ETHUSDT">ETH / USDT</button>
+            <button class="asset" data-symbol="BNBUSDT">BNB / USDT</button>
+            <button class="asset" data-symbol="SOLUSDT">SOL / USDT</button>
+          </div>
+        </aside>
+
+        <div class="chart-panel">
+          <div class="chart-heading">
+            <div>
+              <h2 id="assetName">BTC / USDT</h2>
+              <p>График цены</p>
+            </div>
+            <div class="price-info">
+              <span>Текущая цена</span>
+              <strong id="currentPrice">Загрузка...</strong>
+            </div>
+          </div>
+
+          <div class="timeframes">
+            <button data-interval="1m">1м</button>
+            <button data-interval="5m">5м</button>
+            <button class="selected" data-interval="15m">15м</button>
+            <button data-interval="1h">1ч</button>
+            <button data-interval="4h">4ч</button>
+            <button data-interval="1d">1д</button>
+          </div>
+
+          <div id="chart" class="chart">
+            <p>График появится после подключения данных</p>
+          </div>
         </div>
-    </header>
+      </div>
+    </section>
+
+    <section class="analysis-section">
+      <div class="section-heading">
+        <h2>AI-анализ рынка</h2>
+        <span class="ai-label">CLUB AI</span>
+      </div>
+
+      <div class="analysis-card">
+        <div class="analysis-icon">✦</div>
+        <div>
+          <h3>Интеллектуальный анализ</h3>
+          <p id="aiStatus">Ожидание данных рынка. Аналитический модуль пока не подключён.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="trading-section">
+      <div class="section-heading">
+        <h2>Торговая панель</h2>
+        <span class="demo-label">ТОЛЬКО ДЕМО</span>
+      </div>
+
+      <div class="trading-grid">
+        <div class="trade-card">
+          <h3>Новая сделка</h3>
+
+          <label for="tradeAmount">Объём сделки ($)</label>
+          <input id="tradeAmount" type="number" value="100" min="1">
+
+          <label for="stopLoss">Стоп-лосс (%)</label>
+          <input id="stopLoss" type="number" value="2" min="0.1" step="0.1">
+
+          <label for="takeProfit">Тейк-профит (%)</label>
+          <input id="takeProfit" type="number" value="4" min="0.1" step="0.1">
+
+          <div class="trade-buttons">
+            <button class="buy-button" id="buyButton">Купить</button>
+            <button class="sell-button" id="sellButton">Продать</button>
+          </div>
+        </div>
+
+        <div class="trade-card">
+          <h3>Мои позиции</h3>
+          <div id="positions">
+            <p class="empty-state">Открытых сделок пока нет</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="logo">CLUB <span>91</span></div>
+    <p>Торговая аналитика нового поколения</p>
+    <small>Платформа находится в разработке. Торговля реальными средствами недоступна.</small>
+  </footer>
 
-    <main class="layout">
-        <aside class="panel leftcol pad">
-            <h3 class="section-title">Choose your market</h3>
-            <div class="market-tabs" id="marketTabs">
-                <button class="active" data-market="Crypto">Crypto</button>
-                <button data-market="Forex">Forex</button>
-                <button data-market="Stocks">Stocks</button>
-            </div>
-            <h3 class="section-title">Market watch</h3>
-            <div class="pair-list" id="pairList">
-                <!-- Pairs will be rendered here -->
-            </div>
-            <div style="margin-top:20px">
-                <h3 class="section-title">Market overview</h3>
-                <div class="watch-row"><span>Market status</span><b class="status">Open 24/7</b></div>
-                <div class="watch-row"><span>Data source</span><b>Binance public API</b></div>
-                <div class="watch-row"><span>Connection</span><b id="connection">Connecting</b></div>
-            </div>
-        </aside>
-
-        <section class="center">
-            <div class="panel pad">
-                <div class="asset-head">
-                    <div>
-                        <div class="asset-name" id="assetName">BTC/USDT</div>
-                        <div class="sub">Spot market · <span id="assetFull">Bitcoin</span></div>
-                    </div>
-                    <div style="text-align:right">
-                        <div class="price" id="lastPrice">Loading...</div>
-                        <div class="sub" id="priceChange">Fetching market data</div>
-                    </div>
-                </div>
-            </div>
-            <div class="panel">
-                <div class="pad" style="padding-bottom:8px;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap">
-                    <h3 class="section-title" style="margin:0">Price chart</h3>
-                    <div class="tf" id="timeframes">
-                        <button data-tf="1m">1m</button>
-                        <button data-tf="5m">5m</button>
-                        <button data-tf="15m" class="active">15m</button>
-                        <button data-tf="1h">1H</button>
-                        <button data-tf="4h">4H</button>
-                        <button data-tf="1d">1D</button>
-                    </div>
-                </div>
-                <div class="chart-wrap">
-                    <div class="chart-note">Candlestick · Volume</div>
-                    <div id="chart" class="chart"></div>
-                </div>
-            </div>
-            <div class="stats">
-                <div class="stat"><label>24H HIGH</label><strong id="high">--</strong></div>
-                <div class="stat"><label>24H LOW</label><strong id="low">--</strong></div>
-                <div class="stat"><label>24H VOLUME</label><strong id="volume">--</strong></div>
-                <div class="stat"><label>24H CHANGE</label><strong id="change">--</strong></div>
-            </div>
-            <div class="panel pad">
-                <h3 class="section-title">AI chart analysis</h3>
-                <div class="ai-copy" id="analysisText">Market data is loading. Technical analysis will appear here when candles are available.</div>
-            </div>
-        </section>
-
-        <aside class="panel rightcol pad">
-            <div class="right-inner">
-                <h3 class="section-title">AI trade signal <span style="float:right;color:var(--muted)">● DEMO</span></h3>
-                <div class="signal">
-                    <div class="sub">CURRENT SIGNAL</div>
-                    <div class="word" id="signalWord">NEUTRAL</div>
-                    <div class="hint">Illustrative indicator only, not a live AI prediction</div>
-                    <div class="meter"><span id="confidenceBar"></span></div>
-                    <div class="sub">Indicator strength: <b id="confidence">--</b></div>
-                </div>
-                <div style="height:14px"></div>
-                <h3 class="section-title">Technical indicators</h3>
-                <div class="metric-grid">
-                    <div class="metric"><label>RSI (14)</label><strong id="rsi">--</strong></div>
-                    <div class="metric"><label>EMA (20)</label><strong id="ema">--</strong></div>
-                    <div class="metric"><label>MACD</label><strong id="macd">--</strong></div>
-                    <div class="metric"><label>Trend</label><strong id="trend">--</strong></div>
-                </div>
-                <div style="height:14px"></div>
-                <h3 class="section-title">AI explanation</h3>
-                <div class="ai-copy" id="explanation">Waiting for market data...</div>
-                <div style="height:16px"></div>
-                <h3 class="section-title">Paper trading</h3>
-                <div class="metric-grid" style="margin-bottom:9px">
-                    <div class="metric"><label>VIRTUAL BALANCE</label><strong id="paperBalance">$10,000.00</strong></div>
-                    <div class="metric"><label>OPEN POSITIONS</label><strong id="openCount">0</strong></div>
-                </div>
-                <div class="metric-grid" style="margin-bottom:9px">
-                    <div class="metric"><label>ENTRY</label><strong id="tradeEntry">--</strong></div>
-                    <div class="metric"><label>POSITION SIZE</label><strong id="tradeSize">--</strong></div>
-                    <div class="metric"><label>AUTO STOP LOSS</label><strong id="tradeSL">--</strong></div>
-                    <div class="metric"><label>AUTO TAKE PROFIT</label><strong id="tradeTP">--</strong></div>
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                    <button class="action-btn" id="paperBuy" style="border-color:#267c5b;color:#29d391">OPEN BUY</button>
-                    <button class="action-btn" id="paperSell" style="border-color:#87343a;color:#ff6870">OPEN SELL</button>
-                </div>
-                <div class="ai-copy" id="paperStatus" style="margin-top:9px">Paper mode only. No real orders are sent.</div>
-                <div id="positions" style="margin-top:10px"></div>
-                <div class="disclaimer">Paper trading only. Crypto prices are loaded from Binance public market data. Forex and stock execution/data feeds are not connected yet. AI signal generation and real-money trading are not enabled. Auto SL/TP use a simple ATR-based risk model, not a guarantee of outcomes.</div>
-            </div>
-        </aside>
-    </main>
-    <nav class="bottomnav">
-        <a href="#"><b>⌂</b>Home</a>
-        <a href="#chart"><b>⌁</b>Chart</a>
-        <a href="#signalWord"><b>◈</b>AI Signal</a>
-        <a href="#pairList"><b>❂</b>Markets</a>
-    </nav>
-
-    <script>
-        const names = { BTCUSDT: "Bitcoin", ETHUSDT: "Ethereum", BNBUSDT: "BNB", SOLUSDT: "Solana", XRPUSDT: "XRP", ADAUSDT: "Cardano" };
-        const marketAssets = {
-            Crypto: [
-                ["BTCUSDT", "BTC/USDT", "Bitcoin"],
-                ["ETHUSDT", "ETH/USDT", "Ethereum"],
-                ["BNBUSDT", "BNB/USDT", "BNB"],
-                ["SOLUSDT", "SOL/USDT", "Solana"],
-                ["XRPUSDT", "XRP/USDT", "XRP"],
-                ["ADAUSDT", "ADA/USDT", "Cardano"]
-            ],
-            Forex: [
-                ["EURUSD", "EUR/USD", "Euro / US Dollar"],
-                ["GBPUSD", "GBP/USD", "British Pound / US Dollar"],
-                ["USDJPY", "USD/JPY", "US Dollar / Japanese Yen"],
-                ["AUDUSD", "AUD/USD", "Australian Dollar / US Dollar"]
-            ],
-            Stocks: [
-                ["AAPL", "AAPL", "Apple"],
-                ["MSFT", "MSFT", "Microsoft"],
-                ["NVDA", "NVDA", "NVIDIA"],
-                ["TSLA", "TSLA", "Tesla"]
-            ]
-        };
-
-        let market = "Crypto", symbol = "BTCUSDT", interval = "15m", chart, candleSeries, volumeSeries, refreshTimer;
-        let paperBalance = 10000, positions = [], currentCandles = [], currentPrice = null, setup = null;
-
-        const $ = id => document.getElementById(id);
-        const fmt = n => n == null ? "--" : Number(n).toLocaleString("en-US", { maximumFractionDigits: n < 1 ? 5 : 2 });
-
-        function setConnection(s) {
-            $("connection").textContent = s;
-            $("connection").style.color = s === "Connected" ? "#29d391" : "#ff9b55";
-        }
-
-        function renderAssetList() {
-            const list = $("pairList");
-            list.innerHTML = "";
-            marketAssets[market].forEach(([sym, label, nm], i) => {
-                const b = document.createElement("button");
-                b.className = "pair" + (sym === symbol ? " active" : "");
-                b.dataset.symbol = sym;
-                b.innerHTML = `<span>${label}<small>${nm}</small></span><b>--</b>`;
-                b.addEventListener("click", () => {
-                    symbol = sym;
-                    document.querySelectorAll(".pair").forEach(x => x.classList.toggle("active", x === b));
-       
-                    $("pairList").querySelectorAll(".pair").forEach(x => x.classList.toggle("active", x.dataset.symbol === sym));
-                    loadMarket();
-                });
-                list.appendChild(b);
-            });
-        }
-
-        function initChart() {
-            if (chart) chart.remove();
-
-            chart = LightweightCharts.createChart($("chart"), {
-                width: $("chart").clientWidth,
-                height: 340,
-                layout: {
-                    background: { color: "#101010" },
-                    textColor: "#aaa"
-                },
-                grid: {
-                    vertLines: { color: "#222" },
-                    horzLines: { color: "#222" }
-                },
-                rightPriceScale: { borderColor: "#333" },
-                timeScale: {
-                    borderColor: "#333",
-                    timeVisible: true
-                }
-            });
-
-            candleSeries = chart.addCandlestickSeries({
-                upColor: "#29d391",
-                downColor: "#ff4b4b",
-                borderUpColor: "#29d391",
-                borderDownColor: "#ff4b4b",
-                wickUpColor: "#29d391",
-                wickDownColor: "#ff4b4b"
-            });
-
-            volumeSeries = chart.addHistogramSeries({
-                priceFormat: { type: "volume" },
-                priceScaleId: ""
-            });
-
-            volumeSeries.priceScale().applyOptions({
-                scaleMargins: { top: 0.85, bottom: 0 }
-            });
-
-            window.addEventListener("resize", () => {
-                chart.applyOptions({
-                    width: $("chart").clientWidth
-                });
-            });
-        }
-
-        async function loadMarket() {
-            if (market !== "Crypto") {
-                setConnection("Data feed unavailable");
-                $("price").textContent = "Not connected";
-                $("analysisText").textContent =
-                    "Connect a Forex or Stocks data provider to receive live market data.";
-                candleSeries.setData([]);
-                volumeSeries.setData([]);
-                currentPrice = null;
-                setup = null;
-                updateTradeSetup();
-                return;
-            }
-
-            setConnection("Connecting...");
-
-            try {
-                const url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=150`;
-                const response = await fetch(url);
-
-                if (!response.ok) throw new Error("Market data request failed");
-
-                const raw = await response.json();
-
-                currentCandles = raw.map(x => ({
-                    time: x[0] / 1000,
-                    open: Number(x[1]),
-                    high: Number(x[2]),
-                    low: Number(x[3]),
-                    close: Number(x[4]),
-                    volume: Number(x[5])
-                }));
-
-                candleSeries.setData(currentCandles);
-
-                volumeSeries.setData(currentCandles.map(c => ({
-                    time: c.time,
-                    value: c.volume,
-                    color: c.close >= c.open ? "#29d39155" : "#ff4b4b55"
-                })));
-
-                chart.timeScale().fitContent();
-
-                currentPrice = currentCandles[currentCandles.length - 1].close;
-
-                $("price").textContent = "$" + fmt(currentPrice);
-                $("assetName").textContent = symbol;
-                setConnection("Connected");
-
-                calculateIndicators();
-                updateTradeSetup();
-                updateMarketStats();
-
-            } catch (error) {
-                setConnection("Connection error");
-                $("analysisText").textContent =
-                    "Unable to load market data. Check your internet connection and try again.";
-                console.error(error);
-            }
-        }
-
-        async function refreshPrice() {
-            if (market !== "Crypto") return;
-
-            try {
-                const response = await fetch(
-                    `https://api.binance.com/api/v3/ticker/price?symbol=${symbol}`
-                );
-
-                if (!response.ok) return;
-
-                const data = await response.json();
-                currentPrice = Number(data.price);
-
-                $("price").textContent = "$" + fmt(currentPrice);
-
-                updateTradeSetup();
-                updatePositions();
-                updateMarketStats();
-
-            } catch (error) {
-                console.error("Price refresh error:", error);
-            }
-        }
-
-        function calculateIndicators() {
-            if (currentCandles.length < 21) return;
-
-            const closes = currentCandles.map(c => c.close);
-            const last = closes.length - 1;
-
-            const changes = closes.slice(1).map((v, i) => v - closes[i]);
-
-            const recent = changes.slice(-14);
-            const gains = recent.filter(v => v > 0).reduce((a, b) => a + b, 0) / 14;
-            const losses = -recent.filter(v => v < 0).reduce((a, b) => a + b, 0) / 14;
-
-            const rsi = losses === 0 ? 100 : 100 - (100 / (1 + gains / losses));
-
-            const ema = closes.slice(-20).reduce((a, b) => a + b, 0) / 20;
-
-            const ranges = currentCandles.slice(-14).map(c => c.high - c.low);
-            const atr = ranges.reduce((a, b) => a + b, 0) / ranges.length;
-
-            $("rsi").textContent = rsi.toFixed(1);
-            $("ema").textContent = "$" + fmt(ema);
-            $("atr").textContent = "$" + fmt(atr);
-
-            let signal = "NEUTRAL";
-            let explanation = "The market currently has no strong indicator signal.";
-
-            if (rsi < 30 && currentPrice > ema) {
-                signal = "POTENTIAL BUY";
-                explanation = "RSI is low while price remains above EMA20. This may indicate a possible recovery setup.";
-            } else if (rsi > 70 && currentPrice < ema) {
-                signal = "POTENTIAL SELL";
-                explanation = "RSI is high while price remains below EMA20. This may indicate possible downward pressure.";
-            }
-
-            $("signal").textContent = signal;
-            $("analysisText").textContent = explanation;
-
-            $("signal").style.color =
-                signal.includes("BUY") ? "#29d391" :
-                signal.includes("SELL") ? "#ff4b4b" : "#ff9b55";
-
-            setup = {
-                atr,
-                rsi,
-                ema
-            };
-        }
-
-        function calculateTrade(side) {
-            if (!currentPrice || !setup || !setup.atr) return null;
-
-            const riskAmount = paperBalance * 0.01;
-            const stopDistance = setup.atr * 1.5;
-            const targetDistance = setup.atr * 3;
-
-            const quantity = Math.min(
-                riskAmount / stopDistance,
-                (paperBalance * 3) / currentPrice
-            );
-
-            return {
-                side,
-                entry: currentPrice,
-                stop: side === "BUY"
-                    ? currentPrice - stopDistance
-                    : currentPrice + stopDistance,
-                target: side === "BUY"
-                    ? currentPrice + targetDistance
-                    : currentPrice - targetDistance,
-                quantity
-            };
-        }
-
-        function updateTradeSetup() {
-            const trade = calculateTrade("BUY");
-
-            if (!trade) {
-                $("entry").textContent = "--";
-                $("stopLoss").textContent = "--";
-                $("takeProfit").textContent = "--";
-                $("positionSize").textContent = "--";
-                return;
-            }
-
-            $("entry").textContent = "$" + fmt(trade.entry);
-            $("stopLoss").textContent = "$" + fmt(trade.stop);
-            $("takeProfit").textContent = "$" + fmt(trade.target);
-            $("positionSize").textContent = trade.quantity.toFixed(5);
-        }
-
-        function openPosition(side) {
-            if (market !== "Crypto") {
-                alert("This market data feed is not connected yet.");
-                return;
-            }
-
-            const trade = calculateTrade(side);
-
-            if (!trade) {
-                alert("Waiting for market data and indicators.");
-                return;
-            }
-
-            positions.push({
-                ...trade,
-                id: Date.now()
-            });
-
-            renderPositions();
-        }
-
-        function closePosition(id) {
-            const index = positions.findIndex(p => p.id === id);
-            if (index === -1) return;
-
-            const p = positions[index];
-            const pnl = (currentPrice - p.entry) * p.quantity *
-                (p.side === "BUY" ? 1 : -1);
-
-            paperBalance += pnl;
-            positions.splice(index, 1);
-
-            renderPositions();
-        }
-
-        function updatePositions() {
-            positions.forEach(p => {
-                if (
-                    (p.side === "BUY" && currentPrice <= p.stop) ||
-                    (p.side === "SELL" && currentPrice >= p.stop)
-                ) {
-                    closePosition(p.id);
-                    return;
-                }
-
-                if (
-                    (p.side === "BUY" && currentPrice >= p.target) ||
-                    (p.side === "SELL" && currentPrice <= p.target)
-                ) {
-                    closePosition(p.id);
-                }
-            });
-
-            renderPositions();
-        }
-
-        function renderPositions() {
-            const container = $("positions");
-            container.innerHTML = "";
-
-            let totalPnl = 0;
-
-            if (!positions.length) {
-                container.textContent = "No open positions.";
-            }
-
-            positions.forEach(p => {
-                const pnl = (currentPrice - p.entry) * p.quantity *
-                    (p.side === "BUY" ? 1 : -1);
-
-                totalPnl += pnl;
-
-                const row = document.createElement("div");
-                row.className = "position";
-
-                const title = document.createElement("b");
-                title.textContent = p.side + " | " + symbol;
-
-                const details = document.createElement("p");
-                details.textContent =
-                    "Entry: $" + fmt(p.entry) +
-                    " | SL: $" + fmt(p.stop) +
-                    " | TP: $" + fmt(p.target) +
-                    " | P/L: $" + fmt(pnl);
-
-                const close = document.createElement("button");
-                close.textContent = "CLOSE POSITION";
-                close.className = "close-position";
-                close.addEventListener("click", () => closePosition(p.id));
-
-                row.append(title, details, close);
-                container.appendChild(row);
-            });
-
-            $("balance").textContent = "$" + fmt(paperBalance + totalPnl);
-            $("openCount").textContent = positions.length;
-            $("totalPL").textContent = "$" + fmt(totalPnl);
-            $("totalPL").style.color = totalPnl >= 0 ? "#29d391" : "#ff4b4b";
-        }
-
-        function updateMarketStats() {
-            $("marketPrice").textContent = "$" + fmt(currentPrice);
-        }
-
-        function changeMarket(newMarket) {
-            market = newMarket;
-
-            document.querySelectorAll("[data-market]").forEach(b => {
-                b.classList.toggle("active", b.dataset.market === market);
-            });
-
-            const first = marketAssets[market][0];
-            symbol = first[0];
-
-            renderAssetList();
-            loadMarket();
-        }
-
-        document.querySelectorAll("[data-market]").forEach(button => {
-            button.addEventListener("click", () => {
-                changeMarket(button.dataset.market);
-            });
-        });
-
-        document.querySelectorAll("[data-timeframe]").forEach(button => {
-            button.addEventListener("click", () => {
-                interval = button.dataset.timeframe;
-
-                document.querySelectorAll("[data-timeframe]").forEach(b => {
-                    b.classList.toggle("active", b === button);
-                });
-
-                loadMarket();
-            });
-        });
-
-        $("buyButton").addEventListener("click", () => openPosition("BUY"));
-        $("sellButton").addEventListener("click", () => openPosition("SELL"));
-
-        function startTerminal() {
-            initChart();
-            renderAssetList();
-            loadMarket();
-
-            if (refreshTimer) clearInterval(refreshTimer);
-
-            refreshTimer = setInterval(refreshPrice, 5000);
-        }
-
-        startTerminal();
-</script>
 </body>
 </html>
