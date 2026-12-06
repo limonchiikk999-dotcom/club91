@@ -1,1 +1,262 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09090c"><title>CLUB 91 — ТОРГОВЫЙ ТЕРМИНАЛ</title><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body data-page="terminal"><aside class="sidebar"><a class="brand" href="index.html">♛ CLUB <b>91</b><small>AGGRESSIVE CYBER</small></a><nav><a href="dashboard.html" class="nav-link" data-href="dashboard.html"><i>▦</i>Обзор</a><a href="terminal.html" class="nav-link" data-href="terminal.html"><i>⌁</i>Терминал</a><a href="ai.html" class="nav-link" data-href="ai.html"><i>◉</i>AI Аналитика</a><a href="markets.html" class="nav-link" data-href="markets.html"><i>⌗</i>Рынки</a><a href="signals.html" class="nav-link" data-href="signals.html"><i>⌁</i>Сигналы</a><a href="portfolio.html" class="nav-link" data-href="portfolio.html"><i>▣</i>Портфель</a><a href="academy.html" class="nav-link" data-href="academy.html"><i>♜</i>Обучение</a><a href="profile.html" class="nav-link" data-href="profile.html"><i>◌</i>Профиль</a></nav><div class="side-status">● SYSTEM ONLINE<br><small>DEMO ENVIRONMENT</small></div></aside><main class="main"><header class="top"><button class="mobile-menu" id="menu">☰</button><div class="crumb">CLUB 91 <span>/</span> ТОРГОВЫЙ ТЕРМИНАЛ</div><div class="top-right">DEMO BALANCE <b id="topBalance">$10,000.00</b></div></header><div class="page"><div class="heading"><div><div class="eyebrow">TRADING TERMINAL</div><h1>ТОРГОВЫЙ ТЕРМИНАЛ</h1><p>Графики, индикаторы и виртуальные сделки.</p></div><span class="badge">CLUB 91</span></div><div class="heading"><div><div class="eyebrow">02 / EXECUTION DECK</div><h1>TRADING <em>TERMINAL</em></h1><p>График и виртуальное управление позицией.</p></div><span class="badge">PAPER TRADING</span></div><div class="trade-layout"><section class="panel"><div class="panel-head"><div><label>BTC / USDT · PUBLIC DATA</label><h2 id="price">$--</h2></div><div class="tabs"><button class="active" data-tf="1h">1H</button><button data-tf="4h">4H</button><button data-tf="1d">1D</button></div></div><canvas class="chart" id="terminalChart" style="height:360px"></canvas><div class="stats"><div><small>RSI 14</small><b id="rsi">--</b></div><div><small>EMA 20</small><b id="ema20">--</b></div><div><small>EMA 50</small><b id="ema50">--</b></div><div><small>ATR</small><b id="atr">--</b></div></div></section><aside class="panel"><div class="panel-head"><h2>ORDER CONTROL</h2></div><label>АКТИВ</label><select class="field" id="asset"><option>BTC/USDT</option><option>ETH/USDT</option><option>SOL/USDT</option></select><label>ОБЪЁМ USDT</label><input class="field" id="amount" type="number" value="100"><div class="two"><div><label>STOP LOSS %</label><input class="field" id="sl" type="number" value="2"></div><div><label>TAKE PROFIT %</label><input class="field" id="tp" type="number" value="4"></div></div><button class="btn green full" id="buy">КУПИТЬ / LONG</button><button class="btn red full" id="sell">ПРОДАТЬ / SHORT</button><p class="muted" id="tradeMsg">Только виртуальные сделки. Реальные средства не используются.</p></aside></div><section class="panel"><div class="panel-head"><h2>ОТКРЫТЫЕ ПОЗИЦИИ</h2></div><div id="positionList" class="muted">Пока нет позиций.</div></section></div><footer>CLUB 91 © 2026　 <span>TRADE · ANALYZE · WIN</span>　 DEMO MODE ONLY</footer></main><script src="script.js"></script></body></html>
+
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#09090c">
+  <title>CLUB 91 — Торговый терминал</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    .terminal-chart-wrap {
+      position:relative;
+      width:100%;
+      height:390px;
+      min-height:300px;
+      background:#0d1118;
+      border:1px solid #202938;
+      border-radius:12px;
+      overflow:hidden;
+    }
+    #terminalChart {width:100%;height:100%}
+    .terminal-toolbar {
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .terminal-toolbar button {min-width:42px}
+    .terminal-toolbar button.active {
+      border-color:#ff6b35;
+      color:#ff6b35;
+    }
+    .terminal-note {
+      font-size:12px;
+      color:#929baa;
+      margin-top:12px;
+      line-height:1.5;
+    }
+    .terminal-status {font-size:12px;color:#929baa}
+    .terminal-stats {
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:10px;
+      margin-top:16px;
+    }
+    .terminal-stats>div {
+      background:#121923;
+      border:1px solid #202938;
+      border-radius:10px;
+      padding:12px;
+    }
+    .terminal-stats small {
+      display:block;
+      color:#929baa;
+      margin-bottom:6px;
+    }
+    .terminal-stats b {font-size:14px}
+    .terminal-order-grid {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:10px;
+    }
+    .terminal-order-grid>div {min-width:0}
+    .terminal-orders {display:grid;gap:10px}
+    .terminal-position {
+      display:grid;
+      grid-template-columns:repeat(4,minmax(0,1fr));
+      gap:10px;
+      align-items:center;
+      padding:12px 0;
+      border-bottom:1px solid #202938;
+    }
+    .terminal-position small {
+      display:block;
+      color:#929baa;
+      font-size:10px;
+      margin-bottom:4px;
+    }
+    .terminal-position strong {
+      font-size:13px;
+      overflow-wrap:anywhere;
+    }
+    .terminal-position button {grid-column:1/-1}
+    .terminal-error {color:#ff6877}
+
+    @media(max-width:700px) {
+      .terminal-chart-wrap {height:320px}
+      .terminal-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .terminal-position {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .terminal-order-grid {grid-template-columns:1fr 1fr}
+    }
+  </style>
+</head>
+
+<body data-page="terminal">
+
+  <aside class="sidebar">
+    <a class="brand" href="index.html">
+      ♛ CLUB <b>91</b>
+      <small>AGGRESSIVE CYBER</small>
+    </a>
+
+    <nav>
+      <a href="dashboard.html" class="nav-link" data-href="dashboard.html"><i>▦</i>Обзор</a>
+      <a href="terminal.html" class="nav-link" data-href="terminal.html"><i>⌁</i>Терминал</a>
+      <a href="ai.html" class="nav-link" data-href="ai.html"><i>◉</i>AI Аналитика</a>
+      <a href="markets.html" class="nav-link" data-href="markets.html"><i>⌗</i>Рынки</a>
+      <a href="signals.html" class="nav-link" data-href="signals.html"><i>⌁</i>Сигналы</a>
+      <a href="portfolio.html" class="nav-link" data-href="portfolio.html"><i>▣</i>Портфель</a>
+      <a href="academy.html" class="nav-link" data-href="academy.html"><i>♜</i>Обучение</a>
+      <a href="profile.html" class="nav-link" data-href="profile.html"><i>◌</i>Профиль</a>
+    </nav>
+
+    <div class="side-status">
+      ● SYSTEM ONLINE
+      <br>
+      <small>DEMO ENVIRONMENT</small>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <header class="top">
+      <button class="mobile-menu" id="menu">☰</button>
+      <div class="crumb">
+        CLUB 91 <span>/</span> ТОРГОВЫЙ ТЕРМИНАЛ
+      </div>
+      <div class="top-right">
+        DEMO BALANCE <b id="topBalance">$10,000.00</b>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <div class="heading">
+        <div>
+          <div class="eyebrow">02 / EXECUTION DECK</div>
+          <h1>TRADING <em>TERMINAL</em></h1>
+          <p>Интерактивный график, рыночные данные и виртуальное управление позицией.</p>
+        </div>
+        <span class="badge">PAPER TRADING</span>
+      </div>
+
+      <div class="trade-layout">
+
+        <section class="panel">
+
+          <div class="panel-head">
+            <div>
+              <label id="chartAssetLabel">BTC / USDT · BINANCE PUBLIC DATA</label>
+              <h2 id="price">Загрузка...</h2>
+              <div class="terminal-status" id="marketStatus">
+                Подключение к публичному API Binance…
+              </div>
+            </div>
+
+            <div class="terminal-toolbar">
+              <button class="btn active" data-tf="1m">1m</button>
+              <button class="btn" data-tf="5m">5m</button>
+              <button class="btn" data-tf="15m">15m</button>
+              <button class="btn" data-tf="1h">1H</button>
+              <button class="btn" data-tf="4h">4H</button>
+              <button class="btn" data-tf="1d">1D</button>
+            </div>
+          </div>
+
+          <div class="terminal-chart-wrap">
+            <div id="terminalChart"></div>
+          </div>
+
+          <div class="terminal-stats">
+            <div>
+              <small>RSI 14</small>
+              <b id="rsi">--</b>
+            </div>
+            <div>
+              <small>EMA 20</small>
+              <b id="ema20">--</b>
+            </div>
+            <div>
+              <small>EMA 50</small>
+              <b id="ema50">--</b>
+            </div>
+            <div>
+              <small>ATR 14</small>
+              <b id="atr">--</b>
+            </div>
+          </div>
+
+          <p class="terminal-note">
+            Данные загружаются из публичного API Binance и могут быть недоступны при сетевых ограничениях. График не является инвестиционной рекомендацией.
+          </p>
+
+        </section>
+
+        <aside class="panel">
+
+          <div class="panel-head">
+            <h2>ORDER CONTROL</h2>
+          </div>
+
+          <label for="asset">АКТИВ</label>
+          <select class="field" id="asset">
+            <option value="BTCUSDT">BTC/USDT</option>
+            <option value="ETHUSDT">ETH/USDT</option>
+            <option value="SOLUSDT">SOL/USDT</option>
+          </select>
+
+          <label for="amount">ОБЪЁМ USDT</label>
+          <input class="field" id="amount" type="number" min="10" step="10" value="100">
+
+          <div class="terminal-order-grid">
+            <div>
+              <label for="sl">STOP LOSS %</label>
+              <input class="field" id="sl" type="number" min="0.1" max="50" step="0.1" value="2">
+            </div>
+            <div>
+              <label for="tp">TAKE PROFIT %</label>
+              <input class="field" id="tp" type="number" min="0.1" max="100" step="0.1" value="4">
+            </div>
+          </div>
+
+          <button class="btn green full" id="buy">КУПИТЬ / LONG</button>
+          <button class="btn red full" id="sell">ПРОДАТЬ / SHORT</button>
+
+          <p class="muted" id="tradeMsg">
+            Только виртуальные сделки. Реальные средства не используются.
+          </p>
+
+        </aside>
+
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>ОТКРЫТЫЕ ПОЗИЦИИ</h2>
+          <span class="terminal-status" id="positionCount">0 открыто</span>
+        </div>
+        <div id="positionList" class="muted">
+          Пока нет позиций.
+        </div>
+      </section>
+
+    </div>
+
+    <footer>
+      CLUB 91 © 2026
+      <span>TRADE · ANALYZE · WIN</span>
+      DEMO MODE ONLY
+    </footer>
+
+  </main>
+
+  <script src="https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="script.js"></script>
+  <script src="terminal.js"></script>
+
+</body> 
+</html>
+            
