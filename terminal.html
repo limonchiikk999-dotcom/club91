@@ -1,145 +1,160 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#090909">
-  <title>CLUB 91 — Торговый терминал</title>
+  <title>CLUB 91 | AI Trading</title>
   <link rel="stylesheet" href="style.css">
   <script src="script.js" defer></script>
 </head>
 <body>
-
   <header class="topbar">
-    <div class="logo">CLUB <span>91</span></div>
-    <div class="status">
-      <span class="status-dot"></span>
-      ДЕМО-РЕЖИМ
-    </div>
+    <a class="brand" href="index.html">CLUB <span>91</span></a>
+    <div class="top-status"><i></i> DEMO AI SYSTEM</div>
+    <div class="demo-label">ДЕМО-СЧЁТ</div>
   </header>
 
   <main class="container">
-    <section class="welcome">
+    <section class="hero">
       <div>
-        <p class="eyebrow">ИНТЕЛЛЕКТУАЛЬНАЯ ТОРГОВАЯ ПЛАТФОРМА</p>
-        <h1>Торгуй <span>умнее.</span></h1>
-        <p class="subtitle">Анализ рынка, торговые сигналы и управление рисками в одном терминале.</p>
+        <div class="eyebrow">CLUB 91 INTELLIGENCE</div>
+        <h1>AI TRADING <span>TERMINAL</span></h1>
+        <p>Рыночный анализ. Сигналы. Контроль риска.</p>
       </div>
-      <div class="balance-card">
-        <p>ДЕМО-БАЛАНС</p>
-        <h2 id="balance">$10,000.00</h2>
-        <span>Виртуальные средства</span>
+      <div class="balance-box">
+        <small>ДЕМО-БАЛАНС</small>
+        <strong id="balance">$10,000.00</strong>
       </div>
     </section>
 
-    <section class="market-section">
-      <div class="section-heading">
-        <h2>Рынки</h2>
-        <span class="live-label">● ОБЗОР РЫНКА</span>
+    <section class="market-bar panel">
+      <div>
+        <small>РЫНОК</small>
+        <select id="symbol">
+          <option value="BTCUSDT">BTC / USDT</option>
+          <option value="ETHUSDT">ETH / USDT</option>
+          <option value="BNBUSDT">BNB / USDT</option>
+          <option value="SOLUSDT">SOL / USDT</option>
+          <option value="XRPUSDT">XRP / USDT</option>
+        </select>
       </div>
-
-      <div class="market-tabs">
-        <button class="market-tab active" data-market="crypto">Криптовалюты</button>
-        <button class="market-tab" data-market="forex">Форекс</button>
-        <button class="market-tab" data-market="stocks">Акции</button>
+      <div>
+        <small>ТАЙМФРЕЙМ</small>
+        <select id="interval">
+          <option value="5m">5 минут</option>
+          <option value="15m" selected>15 минут</option>
+          <option value="1h">1 час</option>
+          <option value="4h">4 часа</option>
+        </select>
       </div>
+      <div class="price-block">
+        <small>ТЕКУЩАЯ ЦЕНА</small>
+        <strong id="currentPrice">Загрузка...</strong>
+      </div>
+    </section>
 
-      <div class="workspace">
-        <aside class="asset-panel">
-          <h3>Инструменты</h3>
-          <div id="pairList">
-            <button class="asset active" data-symbol="BTCUSDT">BTC / USDT</button>
-            <button class="asset" data-symbol="ETHUSDT">ETH / USDT</button>
-            <button class="asset" data-symbol="BNBUSDT">BNB / USDT</button>
-            <button class="asset" data-symbol="SOLUSDT">SOL / USDT</button>
+    <section class="workspace">
+      <div class="panel chart-panel">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">MARKET OVERVIEW</span>
+            <h2>График рынка</h2>
           </div>
-        </aside>
-
-        <div class="chart-panel">
-          <div class="chart-heading">
-            <div>
-              <h2 id="assetName">BTC / USDT</h2>
-              <p>График цены</p>
-            </div>
-            <div class="price-info">
-              <span>Текущая цена</span>
-              <strong id="currentPrice">Загрузка...</strong>
-            </div>
-          </div>
-
-          <div class="timeframes">
-            <button data-interval="1m">1м</button>
-            <button data-interval="5m">5м</button>
-            <button class="selected" data-interval="15m">15м</button>
-            <button data-interval="1h">1ч</button>
-            <button data-interval="4h">4ч</button>
-            <button data-interval="1d">1д</button>
-          </div>
-
-          <div id="chart" class="chart">
-            <p>Загрузка графика...</p>
-          </div>
+          <span class="live-label"><i></i> LIVE DATA</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart"></canvas>
+        </div>
+        <div class="chart-legend">
+          <span><i class="green-dot"></i> Рост</span>
+          <span><i class="red-dot"></i> Падение</span>
+          <span id="lastUpdate">Ожидание данных...</span>
         </div>
       </div>
+
+      <div class="panel ai-panel">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">CLUB 91 ANALYST</span>
+            <h2>Анализ системы</h2>
+          </div>
+          <div class="ai-icon">AI</div>
+        </div>
+
+        <div class="signal-card" id="signalCard">
+          <small>ТЕКУЩИЙ СИГНАЛ</small>
+          <div class="signal-main" id="signal">АНАЛИЗ...</div>
+          <p id="signalSummary">Система загружает рыночные данные.</p>
+          <div class="confidence-row">
+            <span>Сила сигнала</span>
+            <strong id="confidence">--</strong>
+          </div>
+          <div class="progress"><div id="confidenceBar"></div></div>
+        </div>
+
+        <div class="levels">
+          <div><small>ВОЗМОЖНЫЙ ВХОД</small><strong id="entry">--</strong></div>
+          <div><small>STOP LOSS</small><strong id="stopLoss">--</strong></div>
+          <div><small>TAKE PROFIT</small><strong id="takeProfit">--</strong></div>
+          <div><small>РИСК / ПРИБЫЛЬ</small><strong id="riskReward">--</strong></div>
+        </div>
+
+        <div class="explanation">
+          <h3>Почему система приняла это решение?</h3>
+          <ul id="reasons">
+            <li>Ожидание анализа...</li>
+          </ul>
+        </div>
+
+        <div class="disclaimer" id="analysisTime">
+          Сигнал является аналитической оценкой, а не гарантией результата.
+        </div>
+
+        <button id="openTrade" class="primary-btn" disabled>
+          ОТКРЫТЬ ДЕМО-СДЕЛКУ ПО СИГНАЛУ
+        </button>
+        <button id="refreshAnalysis" class="secondary-btn">
+          ОБНОВИТЬ АНАЛИЗ
+        </button>
+      </div>
     </section>
 
-    <section class="analysis-section">
+    <section class="panel metrics-panel">
       <div class="section-heading">
-        <h2>AI-анализ рынка</h2>
-        <span class="ai-label">CLUB AI</span>
-      </div>
-
-      <div class="analysis-card">
-        <div class="analysis-icon">✦</div>
         <div>
-          <h3>Интеллектуальный анализ</h3>
-          <p id="aiStatus">Ожидание данных рынка. Аналитический модуль пока не подключён.</p>
+          <span class="eyebrow">TECHNICAL INDICATORS</span>
+          <h2>Показатели рынка</h2>
         </div>
+      </div>
+      <div class="metrics-grid">
+        <div><small>RSI (14)</small><strong id="rsi">--</strong><span id="rsiState">--</span></div>
+        <div><small>EMA 20</small><strong id="ema20">--</strong><span>Краткосрочный тренд</span></div>
+        <div><small>EMA 50</small><strong id="ema50">--</strong><span>Среднесрочный тренд</span></div>
+        <div><small>ATR (14)</small><strong id="atr">--</strong><span>Волатильность</span></div>
       </div>
     </section>
 
-    <section class="trading-section">
+    <section class="panel positions-panel">
       <div class="section-heading">
-        <h2>Торговая панель</h2>
-        <span class="demo-label">ТОЛЬКО ДЕМО</span>
+        <div>
+          <span class="eyebrow">DEMO PORTFOLIO</span>
+          <h2>Мои сделки</h2>
+        </div>
+        <span class="position-count" id="positionCount">0 открыто</span>
       </div>
-
-      <div class="trading-grid">
-        <div class="trade-card">
-          <h3>Новая сделка</h3>
-
-          <label for="tradeAmount">Объём сделки ($)</label>
-          <input id="tradeAmount" type="number" value="100" min="1">
-
-          <label for="stopLoss">Стоп-лосс (%)</label>
-          <input id="stopLoss" type="number" value="2" min="0.1" step="0.1">
-
-          <label for="takeProfit">Тейк-профит (%)</label>
-          <input id="takeProfit" type="number" value="4" min="0.1" step="0.1">
-
-          <div class="trade-buttons">
-            <button class="buy-button" id="buyButton">Купить</button>
-            <button class="sell-button" id="sellButton">Продать</button>
-          </div>
-        </div>
-
-        <div class="trade-card">
-          <h3>Мои позиции</h3>
-          <div id="positions">
-            <p class="empty-state">Открытых сделок пока нет</p>
-          </div>
-        </div>
+      <div id="positions" class="positions-list">
+        <div class="empty-state">Пока нет открытых сделок</div>
+      </div>
+      <div class="history-heading">История закрытых сделок</div>
+      <div id="history" class="history-list">
+        <div class="empty-state">История пока пуста</div>
       </div>
     </section>
+
+    <footer>
+      <strong>CLUB 91</strong> · AI TRADING TERMINAL
+      <p>Демо-платформа. Не является инвестиционной рекомендацией. Торговля сопряжена с риском.</p>
+    </footer>
   </main>
-
-  <footer>
-    <div class="logo">CLUB <span>91</span></div>
-    <p>Торговая аналитика нового поколения</p>
-    <small>Платформа находится в разработке. Торговля реальными средствами недоступна.</small>
-  </footer>
-
 </body>
-  </html>
-  
+</html>
