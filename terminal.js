@@ -1,4 +1,4 @@
-
+(() => {
 const API = "https://api.binance.com/api/v3/klines";
 
 let chart;
@@ -181,4 +181,5 @@ initChart();
 loadMarket();
 
 setInterval(loadMarket, 30000);
-                    
+initTerminal()
+})();
