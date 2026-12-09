@@ -1,5 +1,5 @@
+(() => {
 const API = "https://api.binance.com/api/v3/klines";
-
 let candles = [];
 let currentSignal = null;
 let balance = 10000;
@@ -515,3 +515,4 @@ updateBalance();
 loadMarket();
 
 setInterval(loadMarket, 30000);
+})();
