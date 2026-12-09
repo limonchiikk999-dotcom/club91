@@ -2,20 +2,29 @@
 (() => {
   "use strict";
 
-  const API = "https://api.binance.com/api/v3/klines";
+  const API = "https://www.okx.com/api/v5/market/candles";
 
   let chart = null;
   let candleSeries = null;
   let volumeSeries = null;
   let candles = [];
-  let timeframe = "1h";
+  let timeframe = "1H";
   let loading = false;
 
   const $ = id => document.getElementById(id);
 
+  const intervals = {
+    "1m": "1m",
+    "5m": "5m",
+    "15m": "15m",
+    "1h": "1H",
+    "4h": "4H",
+    "1d": "1D"
+  };
+
   function setStatus(message) {
-    const status = $("marketStatus");
-    if (status) status.textContent = message;
+    const element = $("marketStatus");
+    if (element) element.textContent = message;
   }
 
   function formatPrice(value) {
@@ -26,8 +35,9 @@
   }
 
   function average(values) {
-    if (!values.length) return 0;
-    return values.reduce((a, b) => a + b, 0) / values.length;
+    return values.length
+      ? values.reduce((a, b) => a + b, 0) / values.length
+      : 0;
   }
 
   function ema(values, period) {
@@ -66,12 +76,12 @@
     const container = $("terminalChart");
 
     if (!container) {
-      setStatus("ОШИБКА: не найден контейнер графика");
+      setStatus("ОШИБКА: не найден terminalChart");
       return false;
     }
 
     if (!window.LightweightCharts) {
-      setStatus("ОШИБКА: не загрузилась библиотека графика");
+      setStatus("ОШИБКА: библиотека графика не загрузилась");
       return false;
     }
 
@@ -137,12 +147,12 @@
         }).observe(container);
       }
 
-      setStatus("График создан. Загружаю рыночные данные...");
+      setStatus("OKX подключён. Загружаю котировки...");
       return true;
 
     } catch (error) {
-      console.error("Ошибка создания графика:", error);
-      setStatus("ОШИБКА СОЗДАНИЯ ГРАФИКА: " + error.message);
+      console.error(error);
+      setStatus("ОШИБКА ГРАФИКА: " + error.message);
       return false;
     }
   }
@@ -151,41 +161,53 @@
     if (loading) return;
 
     if (!chart || !candleSeries || !volumeSeries) {
-      setStatus("График не инициализирован. Проверь подключение библиотеки.");
+      setStatus("График не инициализирован");
       return;
     }
 
-    const asset = $("asset")?.value || "BTCUSDT";
-    const symbol = asset.replace("/", "");
+    const selectedAsset = $("asset")?.value || "BTCUSDT";
+    const symbol = selectedAsset
+      .replace("/", "")
+      .replace("-", "")
+      .toUpperCase();
+
+    const instId = symbol.replace(/(USDT)$/, "-$1");
 
     loading = true;
-    setStatus("Загружаю " + symbol + "...");
+    setStatus("Загружаю " + instId + " с OKX...");
 
     try {
       const url =
-        `${API}?symbol=${encodeURIComponent(symbol)}` +
-        `&interval=${encodeURIComponent(timeframe)}&limit=150`;
+        `${API}?instId=${encodeURIComponent(instId)}` +
+        `&bar=${encodeURIComponent(timeframe)}&limit=150`;
 
       const response = await fetch(url);
 
       if (!response.ok) {
-        throw new Error("Binance вернул HTTP " + response.status);
+        throw new Error("OKX HTTP " + response.status);
       }
 
-      const raw = await response.json();
+      const result = await response.json();
 
-      if (!Array.isArray(raw) || raw.length === 0) {
-        throw new Error("Биржа не вернула свечи");
+      if (result.code !== "0") {
+        throw new Error(result.msg || "Ошибка OKX");
       }
 
-      candles = raw.map(item => ({
-        time: Math.floor(item[0] / 1000),
-        open: Number(item[1]),
-        high: Number(item[2]),
-        low: Number(item[3]),
-        close: Number(item[4]),
-        volume: Number(item[5])
-      }));
+      if (!Array.isArray(result.data) || !result.data.length) {
+        throw new Error("OKX не вернул свечи");
+      }
+
+      // OKX возвращает свечи от новых к старым.
+      candles = result.data
+        .map(item => ({
+          time: Math.floor(Number(item[0]) / 1000),
+          open: Number(item[1]),
+          high: Number(item[2]),
+          low: Number(item[3]),
+          close: Number(item[4]),
+          volume: Number(item[5])
+        }))
+        .reverse();
 
       candleSeries.setData(candles);
 
@@ -232,11 +254,15 @@
         $("atr").textContent = formatPrice(average(ranges));
       }
 
-      setStatus("ДАННЫЕ ПОЛУЧЕНЫ · " + symbol + " · " + timeframe);
+      setStatus(
+        "OKX ONLINE · " + instId +
+        " · " + timeframe +
+        " · " + candles.length + " свечей"
+      );
 
     } catch (error) {
-      console.error("Ошибка загрузки рынка:", error);
-      setStatus("ОШИБКА ЗАГРУЗКИ: " + error.message);
+      console.error("Ошибка OKX:", error);
+      setStatus("ОШИБКА OKX: " + error.message);
 
       if ($("price")) {
         $("price").textContent = "Нет данных";
@@ -249,7 +275,8 @@
 
   document.querySelectorAll("[data-tf]").forEach(button => {
     button.addEventListener("click", () => {
-      timeframe = button.dataset.tf;
+      const selected = button.dataset.tf;
+      timeframe = intervals[selected] || selected;
 
       document.querySelectorAll("[data-tf]").forEach(item => {
         item.classList.toggle("active", item === button);
