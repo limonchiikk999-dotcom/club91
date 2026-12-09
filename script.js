@@ -1,5 +1,9 @@
+
 (() => {
+"use strict";
+
 const API = "https://api.binance.com/api/v3/klines";
+
 let candles = [];
 let currentSignal = null;
 let balance = 10000;
@@ -15,10 +19,13 @@ const money = value => "$" + Number(value).toLocaleString("en-US", {
 });
 
 function average(values) {
+  if (!values.length) return 0;
   return values.reduce((a, b) => a + b, 0) / values.length;
 }
 
 function ema(values, period) {
+  if (!values.length) return 0;
+
   const multiplier = 2 / (period + 1);
   let result = values[0];
 
@@ -30,6 +37,8 @@ function ema(values, period) {
 }
 
 function calculateRSI(values, period = 14) {
+  if (values.length <= period) return 0;
+
   let gains = 0;
   let losses = 0;
 
@@ -50,6 +59,8 @@ function calculateRSI(values, period = 14) {
 }
 
 function calculateATR(data, period = 14) {
+  if (data.length <= period) return 0;
+
   const ranges = [];
 
   for (let i = data.length - period; i < data.length; i++) {
@@ -84,14 +95,18 @@ async function loadMarket() {
 
   try {
     const response = await fetch(
-      `${API}?symbol=${symbol}&interval=${interval}&limit=120`
+      `${API}?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=120`
     );
 
     if (!response.ok) {
-      throw new Error("Биржа не вернула данные");
+      throw new Error("Биржа не вернула данные: HTTP " + response.status);
     }
 
     const raw = await response.json();
+
+    if (!Array.isArray(raw) || raw.length < 60) {
+      throw new Error("Недостаточно рыночных данных");
+    }
 
     candles = raw.map(item => ({
       time: item[0],
@@ -113,9 +128,11 @@ async function loadMarket() {
     updatePositions();
 
   } catch (error) {
+    console.error("Ошибка анализа:", error);
+
     $("signal").textContent = "НЕТ ДАННЫХ";
     $("signalSummary").textContent =
-      "Не удалось получить котировки. Проверь подключение к интернету и попробуй снова.";
+      "Не удалось получить котировки. Проверь подключение к интернету.";
     $("reasons").innerHTML =
       "<li>Источник данных Binance временно недоступен.</li>";
     $("analysisTime").textContent = error.message;
@@ -137,15 +154,16 @@ function analyzeMarket() {
 
   let longScore = 0;
   let shortScore = 0;
+
   const longReasons = [];
   const shortReasons = [];
 
   if (price > ema20) {
     longScore += 2;
-    longReasons.push("Цена находится выше EMA 20: краткосрочный тренд положительный.");
+    longReasons.push("Цена выше EMA 20: краткосрочный тренд положительный.");
   } else {
     shortScore += 2;
-    shortReasons.push("Цена находится ниже EMA 20: краткосрочный тренд отрицательный.");
+    shortReasons.push("Цена ниже EMA 20: краткосрочный тренд отрицательный.");
   }
 
   if (ema20 > ema50) {
@@ -158,31 +176,32 @@ function analyzeMarket() {
 
   if (rsi >= 52 && rsi < 70) {
     longScore += 2;
-    longReasons.push("RSI показывает положительный импульс без явной зоны перекупленности.");
+    longReasons.push("RSI показывает положительный импульс.");
   } else if (rsi <= 48 && rsi > 30) {
     shortScore += 2;
-    shortReasons.push("RSI показывает отрицательный импульс без явной зоны перепроданности.");
+    shortReasons.push("RSI показывает отрицательный импульс.");
   } else if (rsi >= 70) {
-    shortReasons.push("RSI находится в зоне перекупленности: возможен откат.");
+    shortReasons.push("RSI в зоне перекупленности: возможен откат.");
   } else if (rsi <= 30) {
-    longReasons.push("RSI находится в зоне перепроданности: возможен отскок.");
+    longReasons.push("RSI в зоне перепроданности: возможен отскок.");
   } else {
     longReasons.push("RSI находится в нейтральной зоне.");
     shortReasons.push("RSI пока не подтверждает сильное движение.");
   }
 
+  const lastCandle = candles[candles.length - 1];
+
   if (recentVolume > previousVolume * 1.15) {
-    if (candles[candles.length - 1].close >
-        candles[candles.length - 1].open) {
+    if (lastCandle.close > lastCandle.open) {
       longScore += 1;
-      longReasons.push("Объём торгов увеличился на растущей свече.");
+      longReasons.push("Объём увеличился на растущей свече.");
     } else {
       shortScore += 1;
-      shortReasons.push("Объём торгов увеличился на падающей свече.");
+      shortReasons.push("Объём увеличился на падающей свече.");
     }
   } else {
-    longReasons.push("Объём торгов не показывает заметного усиления.");
-    shortReasons.push("Объём торгов не подтверждает сильное движение.");
+    longReasons.push("Объём не показывает заметного усиления.");
+    shortReasons.push("Объём не подтверждает сильное движение.");
   }
 
   let direction = "WAIT";
@@ -200,8 +219,8 @@ function analyzeMarket() {
   } else {
     reasons = [
       "Индикаторы пока не дают согласованного направления.",
-      "Система не видит достаточного подтверждения для входа.",
-      "Ожидание более чёткого движения рынка безопаснее случайного входа."
+      "Недостаточно подтверждений для входа.",
+      "Система ожидает более чёткого движения рынка."
     ];
   }
 
@@ -209,6 +228,7 @@ function analyzeMarket() {
   const targetDistance = stopDistance * 2;
 
   const entry = price;
+
   const stop = direction === "LONG"
     ? entry - stopDistance
     : entry + stopDistance;
@@ -231,8 +251,7 @@ function analyzeMarket() {
     direction === "LONG" ? "LONG ↑" :
     direction === "SHORT" ? "SHORT ↓" : "WAIT";
 
-  $("signal").className =
-    "signal-main " + direction.toLowerCase();
+  $("signal").className = "signal-main " + direction.toLowerCase();
 
   $("signalSummary").textContent =
     direction === "WAIT"
@@ -254,6 +273,7 @@ function analyzeMarket() {
     .join("");
 
   $("rsi").textContent = rsi.toFixed(1);
+
   $("rsiState").textContent =
     rsi >= 70 ? "Перекупленность" :
     rsi <= 30 ? "Перепроданность" : "Нейтрально";
@@ -264,7 +284,7 @@ function analyzeMarket() {
 
   $("analysisTime").textContent =
     "Расчёт выполнен: " + new Date().toLocaleTimeString("ru-RU") +
-    ". Это алгоритмический сигнал, не гарантия прибыли.";
+    ". Алгоритмический сигнал не гарантирует прибыль.";
 
   $("openTrade").disabled =
     direction === "WAIT" || confidence < 55;
@@ -272,11 +292,14 @@ function analyzeMarket() {
 
 function drawChart() {
   const canvas = $("chart");
+  if (!canvas || !candles.length) return;
+
   const rect = canvas.getBoundingClientRect();
 
-  if (!rect.width || !rect.height || !candles.length) return;
+  if (!rect.width || !rect.height) return;
 
   const ratio = window.devicePixelRatio || 1;
+
   canvas.width = rect.width * ratio;
   canvas.height = rect.height * ratio;
 
@@ -289,19 +312,23 @@ function drawChart() {
   ctx.clearRect(0, 0, width, height);
 
   const data = candles.slice(-55);
+
   const high = Math.max(...data.map(c => c.high));
   const low = Math.min(...data.map(c => c.low));
+
   const padding = (high - low) * 0.12 || currentPrice * 0.01;
   const max = high + padding;
   const min = low - padding;
 
-  const y = price => height - ((price - min) / (max - min)) * height;
+  const y = price =>
+    height - ((price - min) / (max - min)) * height;
 
   ctx.strokeStyle = "#252d3b";
   ctx.lineWidth = 1;
 
   for (let i = 0; i < 5; i++) {
     const yy = (height / 4) * i;
+
     ctx.beginPath();
     ctx.moveTo(0, yy);
     ctx.lineTo(width, yy);
@@ -341,10 +368,12 @@ function drawChart() {
 
   ctx.setLineDash([5, 4]);
   ctx.strokeStyle = "#f6c85f";
+
   ctx.beginPath();
   ctx.moveTo(0, lastY);
   ctx.lineTo(width, lastY);
   ctx.stroke();
+
   ctx.setLineDash([]);
 }
 
@@ -443,8 +472,7 @@ function updatePositions() {
 }
 
 function renderPositions() {
-  $("positionCount").textContent =
-    positions.length + " открыто";
+  $("positionCount").textContent = positions.length + " открыто";
 
   if (!positions.length) {
     $("positions").innerHTML =
@@ -504,15 +532,30 @@ function renderHistory() {
   `).join("");
 }
 
-$("openTrade").addEventListener("click", openTrade);
-$("refreshAnalysis").addEventListener("click", loadMarket);
-$("symbol").addEventListener("change", loadMarket);
-$("interval").addEventListener("change", loadMarket);
+// Запускаем этот модуль только на странице,
+// где присутствуют все основные элементы демотерминала.
+const isDemoTerminal =
+  $("openTrade") &&
+  $("refreshAnalysis") &&
+  $("symbol") &&
+  $("interval") &&
+  $("chart");
 
-window.addEventListener("resize", drawChart);
+if (isDemoTerminal) {
+  $("openTrade").addEventListener("click", openTrade);
+  $("refreshAnalysis").addEventListener("click", loadMarket);
+  $("symbol").addEventListener("change", loadMarket);
+  $("interval").addEventListener("change", loadMarket);
 
-updateBalance();
-loadMarket();
+  window.addEventListener("resize", drawChart);
 
-setInterval(loadMarket, 30000);
+  updateBalance();
+  renderPositions();
+  renderHistory();
+  loadMarket();
+
+  setInterval(loadMarket, 30000);
+}
+
 })();
+    
