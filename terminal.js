@@ -178,8 +178,9 @@ document.querySelectorAll("[data-tf]").forEach(button => {
 $("asset")?.addEventListener("change", loadMarket);
 
 initChart();
+
 loadMarket();
 
 setInterval(loadMarket, 30000);
-initTerminal()
+
 })();
